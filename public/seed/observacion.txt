@@ -1,0 +1,9 @@
+OBSERVA UN ROBOT
+
+1. ¿Qué objetivo tiene?
+2. ¿Qué puede medir?
+3. ¿Qué regla usa para decidir?
+4. ¿Qué acción puede realizar?
+5. Describe un caso en el que no pueda cumplir su objetivo.
+
+Puedes usar un robot conocido o dibujar un ejemplo propio.
