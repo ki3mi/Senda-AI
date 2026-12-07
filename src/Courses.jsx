@@ -1,5 +1,6 @@
 import { Archive, ArrowLeft, ArrowRight, BookOpen, Check, Download, FileJson, FolderOpen, MoreHorizontal, Pencil, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { CourseCards, nextLesson, percent } from './Dashboard.jsx';
+import { subtopicProgress } from './SubtopicProgress.jsx';
 
 export function CourseLibrary({ courses, onCourse, onNew, onImport }) {
   const active = courses.filter((course) => !course.suspended);
@@ -54,10 +55,13 @@ export function CourseView({ course, openLesson, onBack, onNewLesson, onEditLess
         {course.lessons.length === 0 && <p className="empty-state">Agrega una clase con un título y una descripción breve.</p>}
         <ol>{course.lessons.map((lesson, index) => {
           const completed = course.completed.includes(lesson.id);
+          const progress = subtopicProgress(course, lesson);
           return <li className={completed ? 'path-completed' : ''} key={lesson.id}>
             <button type="button" className="path-node" aria-label={`${completed ? 'Desmarcar' : 'Completar'} ${lesson.title}`} aria-pressed={completed} onClick={() => onMark(lesson.id, !completed)}>{completed ? <Check size={19} /> : index + 1}</button>
             <div className="path-lesson">
-              <button type="button" className="lesson-link" onClick={() => openLesson(lesson.id)}><strong>{lesson.title}</strong>{lesson.description && <span>{lesson.description}</span>}</button>
+              <button type="button" className="lesson-link" onClick={() => openLesson(lesson.id)}><strong>{lesson.title}</strong>{lesson.description && <span>{lesson.description}</span>}
+                {progress.total > 0 && <small className="path-subtopic-progress">{progress.percent} % · {progress.count} de {progress.total} subtemas</small>}
+              </button>
               <button type="button" className="icon-button" aria-label={`Editar clase ${lesson.title}`} onClick={() => onEditLesson(lesson)}><Pencil size={16} /></button>
               <button type="button" className="icon-button lesson-arrow" aria-label={`Abrir clase ${lesson.title}`} onClick={() => openLesson(lesson.id)}><ArrowRight size={19} /></button>
             </div>

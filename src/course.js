@@ -57,7 +57,7 @@ export function normalizeCourse(input, { metadata = false } = {}) {
   const ids = new Set();
   function identifier(value) {
     const id = value ?? globalThis.crypto.randomUUID();
-    if (!validId(id)) throw new Error('Hay un identificador de curso, clase o recurso inválido.');
+    if (!validId(id)) throw new Error('Hay un identificador de curso, clase, subtema o recurso inválido.');
     if (ids.has(id)) throw new Error(`El identificador ${id} aparece más de una vez.`);
     ids.add(id);
     return id;
@@ -84,24 +84,43 @@ export function normalizeCourse(input, { metadata = false } = {}) {
     description: string(input.description, 'La descripción del curso'),
     lessons: list(input.lessons, 'Las clases', true).map((lesson) => {
       if (!lesson || typeof lesson !== 'object') throw new Error('Hay una clase inválida.');
-      return { id: identifier(lesson.id), title: string(lesson.title, 'El título de la clase', true),
-        description: string(lesson.description, 'La descripción de la clase'), items: list(lesson.items, 'Los elementos de la clase').map(item) };
+      return {
+        id: identifier(lesson.id), title: string(lesson.title, 'El título de la clase', true),
+        description: string(lesson.description, 'La descripción de la clase'),
+        subtopics: list(lesson.subtopics, 'Los subtemas de la clase').map((subtopic) => {
+          if (!subtopic || typeof subtopic !== 'object') throw new Error('Hay un subtema inválido.');
+          return { id: identifier(subtopic.id), title: string(subtopic.title, 'El título del subtema', true) };
+        }),
+        items: list(lesson.items, 'Los elementos de la clase').map(item),
+      };
     }),
     items: list(input.items, 'Los elementos del curso').map(item),
   };
 }
 
+export const classCardsId = (lessonId) => `cards:${lessonId}`;
+
 export function courseGroups(course) {
   return [
     { id: null, title: 'Material general', items: course.items },
-    ...course.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, items: [
-      { id: `class:${lesson.id}`, type: 'class', title: lesson.title, body: lesson.description }, ...lesson.items,
-    ] })),
+    ...course.lessons.map((lesson) => {
+      const cards = lesson.items.filter((item) => item.type === 'card');
+      const items = lesson.items.filter((item) => item.type !== 'card');
+      return { id: lesson.id, title: lesson.title, items: [
+        { id: `class:${lesson.id}`, type: 'class', title: lesson.title, body: lesson.description }, ...items,
+        ...(cards.length ? [{ id: classCardsId(lesson.id), type: 'card', title: `Tarjetas de ${lesson.title}`, cards }] : []),
+      ] };
+    }),
   ];
 }
 
 export function courseItems(course) {
   return [...course.items, ...course.lessons.flatMap((lesson) => lesson.items)];
+}
+
+export function lessonPercent(count, total, completed = false) {
+  if (completed || (total > 0 && count === total)) return 100;
+  return total ? Math.min(99, Math.round(100 * count / total)) : 0;
 }
 
 export function mediaType(filename) {

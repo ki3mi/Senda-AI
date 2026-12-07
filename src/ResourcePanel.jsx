@@ -1,20 +1,15 @@
-import { useEffect, useState } from 'react';
-import { ArrowUpRight, FolderOpen, Paperclip, Pencil, BookOpen } from 'lucide-react';
-import Markdown from 'react-markdown';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, FolderOpen, Paperclip, Pencil, BookOpen, RotateCw } from 'lucide-react';
 import { mediaUrl } from './api.js';
 import { PdfPanel } from './PdfPanel.jsx';
 import { OfficeDocument } from './OfficeDocument.jsx';
 import { officeKind } from './course.js';
+import { MarkdownHelp } from './MarkdownHelp.jsx';
 
-export function RichText({ children, openLink }) {
-  return <div className="resource-text markdown"><Markdown skipHtml components={{
-    a({ href, children: label }) {
-      return openLink && /^https?:\/\//i.test(href ?? '')
-        ? <button type="button" className="text-link" onClick={() => openLink(href)}>{label}</button>
-        : <span>{label}</span>;
-    },
-    img: ({ alt }) => alt ? <span>{alt}</span> : null,
-  }}>{children}</Markdown></div>;
+const MarkdownReader = lazy(() => import('./RichText.jsx'));
+
+function RichText(props) {
+  return <Suspense fallback={<p className="resource-message" role="status">Cargando el visor Markdown…</p>}><MarkdownReader {...props} /></Suspense>;
 }
 
 function TextFile({ url, markdown, openLink }) {
@@ -34,8 +29,69 @@ function TextFile({ url, markdown, openLink }) {
   return markdown ? <RichText openLink={openLink}>{result.text}</RichText> : <pre className="plain-file">{result.text}</pre>;
 }
 
+function CardDeck({ cards, openLink }) {
+  const [order, setOrder] = useState(null);
+  const [position, setPosition] = useState(0);
+  const [revealed, setRevealed] = useState(null);
+  const [finished, setFinished] = useState(false);
+  const remaining = new Map(cards.map((card) => [card.id, card]));
+  const ordered = [];
+  for (const id of order ?? []) {
+    if (!remaining.has(id)) continue;
+    ordered.push(remaining.get(id));
+    remaining.delete(id);
+  }
+  ordered.push(...remaining.values());
+  const index = Math.min(position, ordered.length - 1);
+  const card = ordered[index];
+  const answer = revealed === card?.id;
+
+  function goTo(next) {
+    setRevealed(null);
+    if (next === ordered.length) setFinished(true);
+    else {
+      setPosition(next);
+      setFinished(false);
+    }
+  }
+
+  function restart() {
+    const ids = ordered.map(({ id }) => id);
+    for (let i = ids.length - 1; i > 0; i -= 1) {
+      const other = Math.floor(Math.random() * (i + 1));
+      [ids[i], ids[other]] = [ids[other], ids[i]];
+    }
+    if (ids.length > 1 && ids.every((id, i) => id === ordered[i].id)) [ids[0], ids[1]] = [ids[1], ids[0]];
+    setOrder(ids);
+    goTo(0);
+  }
+
+  if (!card) return null;
+  const flip = () => setRevealed(answer ? null : card.id);
+  return <div className="review">
+    <div className="review-controls">
+      <span role="status">{finished ? 'Ronda completada' : `${index + 1} de ${ordered.length}`}</span>
+      <div className="review-navigation" role="group" aria-label="Navegar por las tarjetas">
+        <button type="button" className="icon-button" aria-label="Tarjeta anterior" disabled={!finished && index === 0} onClick={() => goTo(finished ? index : index - 1)}><ChevronLeft size={17} /></button>
+        <button type="button" className="icon-button" aria-label={index === ordered.length - 1 ? 'Terminar ronda' : 'Tarjeta siguiente'} disabled={finished} onClick={() => goTo(index + 1)}><ChevronRight size={17} /></button>
+      </div>
+    </div>
+    {finished ? <div className="review-finished">
+      <button type="button" className="primary-button" onClick={restart}><RotateCw size={15} /> Reiniciar</button>
+    </div> : <article key={card.id} className="review-card" data-answer={answer} onClick={(event) => {
+      if (!event.target.closest('button, a, input, summary') && !window.getSelection()?.toString()) flip();
+    }}>
+        <header className="review-card-top"><span>{answer ? 'Respuesta' : 'Pregunta'}</span>
+          <button type="button" className="icon-button" aria-label={answer ? 'Ver pregunta' : 'Ver respuesta'} onClick={flip}><RotateCw size={15} /></button>
+        </header>
+        <div aria-live="polite"><div key={answer ? 'answer' : 'question'} className="review-face">
+          <RichText openLink={openLink}>{answer ? card.answer || 'Esta tarjeta está pendiente de respuesta.' : card.body || card.title}</RichText>
+        </div></div>
+    </article>}
+  </div>;
+}
+
 export function ResourcePanel({ item, value, onNote, onOpen, onRelink, openLink, readingPage, onPageChange }) {
-  const [answer, setAnswer] = useState(false);
   const [editing, setEditing] = useState(false);
   if (item.type === 'note') {
     const note = value ?? item.body;
@@ -43,15 +99,12 @@ export function ResourcePanel({ item, value, onNote, onOpen, onRelink, openLink,
       <div className="document-tools"><button className="secondary-button" type="button" onClick={() => setEditing(!editing)}>
         {editing ? <BookOpen size={14} /> : <Pencil size={14} />} {editing ? 'Ver Markdown' : 'Editar apunte'}
       </button></div>
-      {editing ? <div className="notes-content"><textarea aria-label={item.title} placeholder="Escribe tus apuntes en Markdown…" autoFocus spellCheck value={note} onChange={(event) => onNote(item.id, event.target.value)} /></div>
+      {editing ? <><div className="notes-content"><textarea aria-label={item.title} placeholder="Escribe tus apuntes en Markdown…" autoFocus spellCheck value={note} onChange={(event) => onNote(item.id, event.target.value)} /></div><MarkdownHelp /></>
         : <RichText openLink={openLink}>{note || 'Este apunte está vacío.'}</RichText>}
     </div>;
   }
   if (item.type === 'card') {
-    return <div className="review">
-      <div className="review-card" aria-live="polite"><span>{answer ? 'Respuesta' : 'Pregunta'}</span><RichText openLink={openLink}>{answer ? item.answer : item.body || item.title}</RichText></div>
-      <div className="review-controls"><button className="secondary-button" type="button" onClick={() => setAnswer(!answer)}>{answer ? 'Ver pregunta' : 'Ver respuesta'}</button></div>
-    </div>;
+    return <CardDeck cards={item.cards ?? [item]} openLink={openLink} />;
   }
   if (item.type === 'link') {
     return <div className="resource-block">

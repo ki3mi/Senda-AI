@@ -1,0 +1,90 @@
+:root { --shell-padding: clamp(15px, 3vw, 42px); }
+.app-main { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.app-header { background: var(--shell); }
+.app-header-inner .brand { gap: 10px; }
+.main-nav button { min-height: 36px; }
+.brand-icon { border-radius: 9px; background: var(--accent-light); color: var(--accent); }
+.screen { padding-block: 30px 38px; }
+.screen h1 { font-size: 2rem; letter-spacing: -.033em; text-wrap: balance; }
+.screen h2 { font-size: 1.1rem; }
+.workspace-heading h1 { font-size: 1.8rem; letter-spacing: -.027em; }
+.page-heading { align-items: center; margin-bottom: 22px; }
+.workspace-tip { color: var(--muted); }
+.panel { border-color: var(--line); }
+.panel-header { background: var(--panel-top); }
+.dock { background: var(--shell); }
+.primary-button, .secondary-button { min-height: 36px; border-radius: 8px; }
+.secondary-button:hover { background: var(--quiet); }
+.course-icon, .stat-icon { background: var(--accent-light); color: var(--accent); }
+
+.dashboard-study { min-width: 0; }
+.study-resume { padding: 23px 24px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--paper) 93%, var(--accent)); }
+.study-resume h2 { margin: 0; font-size: 1.55rem; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.study-resume p { color: var(--muted); margin: 5px 0 19px; overflow-wrap: anywhere; }
+.resume-progress { margin-bottom: 17px; }
+.resume-progress-label { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+.resume-progress-label strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.lesson-segments { display: flex; gap: 4px; margin: 7px 0 0; padding: 0; list-style: none; }
+.lesson-segments li { position: relative; flex: 1; height: 9px; border-radius: 3px; background: var(--line); }
+.lesson-segments li[data-completed='true'] { background: var(--accent); }
+.lesson-segments li[data-current='true'][data-completed='false'] { box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-light); }
+.dashboard-stats { margin: 0 0 24px; gap: 0; border-bottom: 1px solid var(--line); }
+.dashboard-stats .stat-card { padding: 12px 8px; background: transparent; border: 0; border-radius: 0; }
+.stat-card strong, .course-progress strong { font-variant-numeric: tabular-nums; }
+.course-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+.course-card, .settings-card, .lesson-path { border-radius: 13px; }
+.detail-heading + .course-overview { gap: 18px; }
+.settings-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.settings-layout > * { min-width: 0; }
+.settings-layout .settings-card { max-width: none; padding: 19px; }
+.appearance-card .setting-choices { margin-bottom: 22px; }
+.appearance-card h3 { font-size: .9rem; margin-bottom: 9px; }
+.palette-list { display: grid; gap: 7px; }
+.palette-list button { display: grid; grid-template-columns: 58px minmax(0, 1fr) 14px; align-items: center; gap: 10px; min-height: 42px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--text); text-align: start; }
+.palette-list button:hover { background: var(--quiet); }
+.palette-list button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-light); }
+.palette-selection { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--muted); }
+.palette-list button[aria-pressed='true'] .palette-selection { border-color: var(--accent); background: var(--accent); }
+.palette-sample { display: flex; height: 23px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); }
+.palette-sample i { flex: 1; background: var(--surface); }
+.palette-sample i:nth-child(2) { background: var(--palette-name); }
+.palette-sample i:nth-child(3) { background: var(--syntax-keyword); }
+
+.activity-calendar { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); }
+.activity-scroll { overflow-x: auto; padding: 3px 3px 8px; }
+.activity-grid { display: grid; grid-template-columns: 26px repeat(var(--activity-weeks), minmax(11px, 1fr)); grid-template-rows: 17px repeat(7, auto); align-items: center; gap: 3px; }
+.activity-month, .activity-weekday, .activity-legend { color: var(--muted); font-size: 11px; }
+.activity-month { grid-row: 1; white-space: nowrap; }
+.activity-weekday { grid-column: 1; }
+.activity-day { width: 100%; aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 3px; background: var(--activity-fill); }
+.activity-day[data-today='true'], .activity-day:hover, .activity-day:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.activity-calendar [data-level='0'] { --activity-fill: var(--quiet); }
+.activity-calendar [data-level='1'] { --activity-fill: color-mix(in srgb, var(--accent) 26%, var(--quiet)); }
+.activity-calendar [data-level='2'] { --activity-fill: color-mix(in srgb, var(--accent) 48%, var(--quiet)); }
+.activity-calendar [data-level='3'] { --activity-fill: color-mix(in srgb, var(--accent) 73%, var(--quiet)); }
+.activity-calendar [data-level='4'] { --activity-fill: var(--accent); }
+.activity-legend { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin-top: 5px; }
+.activity-legend i { width: 10px; height: 10px; border-radius: 2px; background: var(--activity-fill); }
+@media (forced-colors: active) {
+  .activity-day { border: 1px solid ButtonText; }
+  .activity-day:not([data-level='0']) { background: Highlight; forced-color-adjust: none; }
+}
+
+@media (min-width: 1000px) {
+  .app-shell { display: grid; grid-template-columns: 202px minmax(0, 1fr); }
+  .app-header { border-bottom: 0; border-inline-end: 1px solid var(--line); }
+  .app-header-inner { flex-direction: column; align-items: stretch; justify-content: start; gap: 27px; padding: 20px 13px; }
+  .app-header-inner .brand { width: 100%; min-height: 42px; padding-inline: 5px; font-size: 13px; }
+  .main-nav { display: grid; gap: 5px; }
+  .main-nav button { width: 100%; min-height: 40px; gap: 10px; padding-inline: 11px; }
+}
+@media (max-width: 760px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .screen { padding-block-start: 20px; }
+}
+@media (max-width: 460px) {
+  .screen h1, .workspace-heading h1 { font-size: 1.65rem; }
+  .study-resume { padding: 16px; }
+  .study-resume h2 { font-size: 1.3rem; }
+  .dashboard-stats .stat-card { padding-inline: 4px; }
+}

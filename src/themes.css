@@ -1,0 +1,111 @@
+/* Each family supplies a light and a dark set. Components consume semantic colors. */
+:root, [data-palette='one-dark'] {
+  --surface: light-dark(#eef1f5, #21252b);
+  --paper: light-dark(#fafbfc, #282c34);
+  --panel-top: light-dark(#f5f7fb, #262a32);
+  --quiet: light-dark(#e2e7ef, #323844);
+  --line: light-dark(#ccd5e2, #414956);
+  --text: light-dark(#202938, #e1e6ed);
+  --muted: light-dark(#526177, #abb2bf);
+  --accent: light-dark(#175893, #61afef);
+  --accent-light: light-dark(#dceaf9, #293f56);
+  --syntax-keyword: light-dark(#85286a, #c678dd);
+  --syntax-string: light-dark(#315c28, #98c379);
+  --syntax-number: light-dark(#895620, #e5b176);
+  --palette-name: #61afef;
+}
+
+[data-palette='dracula'] {
+  --surface: light-dark(#f0edf7, #21222c);
+  --paper: light-dark(#fcfaff, #282a36);
+  --panel-top: light-dark(#f6f1fb, #2c2e3d);
+  --quiet: light-dark(#e8e0f2, #36394b);
+  --line: light-dark(#d8cbe7, #494d64);
+  --text: light-dark(#272139, #f8f8f2);
+  --muted: light-dark(#5c4d73, #bdb8d0);
+  --accent: light-dark(#633b91, #bd93f9);
+  --accent-light: light-dark(#ebdefa, #423255);
+  --syntax-keyword: light-dark(#973574, #ff79c6);
+  --syntax-string: light-dark(#3f6329, #50fa7b);
+  --syntax-number: light-dark(#624098, #ffb86c);
+  --palette-name: #bd93f9;
+}
+
+[data-palette='tokyo-night'] {
+  --surface: light-dark(#e1e2e7, #16171f);
+  --paper: light-dark(#f5f6fa, #1a1b26);
+  --panel-top: light-dark(#eceef4, #1f2335);
+  --quiet: light-dark(#e4e7f0, #292e42);
+  --line: light-dark(#c5ccdf, #3b4261);
+  --text: light-dark(#26304b, #c0caf5);
+  --muted: light-dark(#505b77, #a4aed4);
+  --accent: light-dark(#255697, #7aa2f7);
+  --accent-light: light-dark(#dbe5fa, #293659);
+  --syntax-keyword: light-dark(#70409b, #bb9af7);
+  --syntax-string: light-dark(#476224, #9ece6a);
+  --syntax-number: light-dark(#7c492e, #ff9e64);
+  --palette-name: #7aa2f7;
+}
+
+[data-palette='github'] {
+  --surface: light-dark(#f6f8fa, #010409);
+  --paper: light-dark(#ffffff, #0d1117);
+  --panel-top: light-dark(#f6f8fa, #161b22);
+  --quiet: light-dark(#eef1f4, #21262d);
+  --line: light-dark(#d0d7de, #30363d);
+  --text: light-dark(#24292f, #e6edf3);
+  --muted: light-dark(#57606a, #9da7b3);
+  --accent: light-dark(#0550ae, #58a6ff);
+  --accent-light: light-dark(#ddf4ff, #152c46);
+  --syntax-keyword: light-dark(#a40e26, #ff7b72);
+  --syntax-string: light-dark(#0a3069, #a5d6ff);
+  --syntax-number: light-dark(#0550ae, #79c0ff);
+  --palette-name: #58a6ff;
+}
+
+[data-palette='catppuccin'] {
+  --surface: light-dark(#e6e9ef, #181825);
+  --paper: light-dark(#eff1f5, #1e1e2e);
+  --panel-top: light-dark(#f7f8fb, #242438);
+  --quiet: light-dark(#dce0e8, #313244);
+  --line: light-dark(#c5c9d5, #45475a);
+  --text: light-dark(#303450, #cdd6f4);
+  --muted: light-dark(#505777, #a6adc8);
+  --accent: light-dark(#6230a9, #cba6f7);
+  --accent-light: light-dark(#e8ddfa, #3f3354);
+  --syntax-keyword: light-dark(#7435aa, #cba6f7);
+  --syntax-string: light-dark(#306623, #a6e3a1);
+  --syntax-number: light-dark(#884d20, #fab387);
+  --palette-name: #cba6f7;
+}
+
+:root {
+  --shell: color-mix(in srgb, var(--surface) 93%, var(--accent));
+  --button-bg: var(--accent);
+  --button-color: light-dark(#fff, #101520);
+  --button-hover: color-mix(in srgb, var(--accent) 87%, light-dark(#121826, #fff));
+  --review-bg: var(--quiet);
+  --review-text: var(--text);
+  --notes-bg: var(--paper);
+  accent-color: var(--accent);
+  scrollbar-color: var(--muted) var(--surface);
+}
+
+::selection { background: var(--accent-light); color: var(--text); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.panel-content { scrollbar-width: auto; scrollbar-color: var(--muted) var(--paper); }
+.markdown {
+  --code-bg: var(--surface);
+  --code-ink: var(--text);
+  --code-keyword: var(--syntax-keyword);
+  --code-string: var(--syntax-string);
+  --code-name: var(--accent);
+  --code-value: var(--syntax-number);
+  --code-comment: var(--muted);
+}
+
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+  .lesson-segments li { border: 1px solid ButtonText; }
+  .lesson-segments li[data-completed='true'] { background: Highlight; forced-color-adjust: none; }
+}

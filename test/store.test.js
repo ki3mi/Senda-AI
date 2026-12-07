@@ -6,8 +6,10 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import storeModule from '../electron/store.cjs';
 import transfer from '../electron/transfer.cjs';
-import { COURSE_FORMAT, courseOutline, normalizeCourse } from '../src/course.js';
-import { defaultAnimations } from '../src/preferences.js';
+import { COURSE_FORMAT, courseGroups, courseOutline, normalizeCourse } from '../src/course.js';
+import { defaultAnimations, paletteId, palettes } from '../src/preferences.js';
+import { startingPanels } from '../src/layout.js';
+import { searchResources } from '../src/resource-search.js';
 
 const { CourseStore } = storeModule;
 
@@ -38,6 +40,42 @@ function example() {
     { id: 'luz', title: 'Luz', items: [] },
   ], items: [] };
 }
+
+test('permite guardar cada paleta y conserva la compatibilidad con estilos anteriores', (t) => {
+  const fixture = temporary(t);
+  const store = fixture.open();
+  for (const { id } of palettes) {
+    assert.equal(store.settings({ theme: 'oscuro', style: id }).settings.style, id);
+  }
+  assert.equal(paletteId('oceano'), 'tokyo-night');
+  store.settings({ theme: 'automatico', style: 'dracula' });
+  fixture.close(store);
+  assert.deepEqual(fixture.open().snapshot().settings, { theme: 'automatico', style: 'dracula', animations: defaultAnimations });
+});
+
+test('agrupa tarjetas por clase y recupera paneles guardados de tarjetas individuales', (t) => {
+  const store = temporary(t).open();
+  const course = example();
+  course.lessons[0].items.push(...Array.from({ length: 5 }, (_, index) => ({
+    id: `tarjeta-${index}`, type: 'card', title: `Pregunta ${index}`, answer: `Respuesta ${index}`,
+  })));
+  store.importCourse(course);
+  const groups = courseGroups(store.getCourse('curso'));
+  const matches = searchResources(groups, { type: 'card', query: 'respuesta 4' });
+  assert.equal(matches[0].items.length, 1);
+  assert.equal(matches[0].items[0].item.cards.length, 5);
+  const id = 'cards:distancia';
+  assert.ok(startingPanels(course.lessons[0]).some((panel) => panel.id === id));
+  const closed = { id: 'tarjeta-0', x: 0, y: 0, w: 5, h: 3, status: 'closed' };
+  const open = { ...closed, id: 'tarjeta-1', y: 4, status: 'open' };
+  store.setLayout('curso', 'distancia', [closed, open]);
+  assert.deepEqual(store.savedLayout('curso', 'distancia'), [{ ...open, id }]);
+  const progress = store.exportProgress('curso');
+  assert.equal(progress.lessons[0].layout[0].id, id);
+  progress.lessons[0].layout = [{ ...closed, title: 'Pregunta 0' }, { ...open, title: 'Pregunta 1' }];
+  assert.deepEqual(store.importProgress(progress).skippedPanels, []);
+  assert.deepEqual(store.savedLayout('curso', 'distancia'), [{ ...open, id }]);
+});
 
 test('los cursos JSON generan identificadores y detectan referencias inválidas antes de escribir', (t) => {
   const store = temporary(t).open();

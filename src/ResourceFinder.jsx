@@ -58,7 +58,7 @@ export function ResourceFinder({ course, groups, layout, dragging, onClose, onRe
             const actionable = status !== 'open' && status !== 'minimized';
             return <li className="finder-result" key={item.id} onPointerEnter={() => setHovered(item.id)} onFocus={() => setHovered(item.id)} data-previewed={preview?.item.id === item.id || undefined}>
               <button type="button" className="finder-result-open" disabled={!actionable} {...(actionable ? bindDrag(item) : {})}>
-                <Plus size={14} /><span><strong>{item.title}</strong><small>{source}{status === 'minimized' ? ' · En la barra inferior' : status === 'open' ? ' · Abierto' : ''}</small></span>
+                <Plus size={14} /><span><strong>{item.title}</strong><small>{item.cards ? `${item.cards.length} ${item.cards.length === 1 ? 'tarjeta' : 'tarjetas'}` : source}{status === 'minimized' ? ' · En la barra inferior' : status === 'open' ? ' · Abierto' : ''}</small></span>
               </button>
             </li>;
           })}</ul>
@@ -80,6 +80,7 @@ function ResourcePreview({ item, source }) {
   const inText = item.mime === 'text/plain' || item.mime === 'text/markdown';
   return <>
     <div className="finder-preview-header"><span>{TYPES[item.type]} · {source}</span><h3>{item.title}</h3>{file && file.name !== item.title && <p>{file.name}</p>}</div>
+    {item.cards && <ol className="finder-preview-copy">{item.cards.map(({ id, title }) => <li key={id}>{title}</li>)}</ol>}
     {item.body && <p className="finder-preview-copy">{item.body}</p>}
     {item.answer && <p className="finder-preview-copy"><strong>Respuesta:</strong> {item.answer}</p>}
     {item.url && <p className="finder-preview-copy">{item.url}</p>}

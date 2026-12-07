@@ -120,7 +120,7 @@ button:focus-visible, summary:focus-visible, textarea:focus-visible { outline: 2
 .notes-content textarea:focus-visible { outline-offset: 0; }
 .review { display: flex; flex-direction: column; gap: 8px; min-height: 100%; padding: 10px 12px 12px; }
 .review-card { display: flex; flex-direction: column; justify-content: center; flex: 1; min-height: 77px; padding: 11px 14px; overflow-wrap: anywhere; border-radius: 8px; background: #f4f0fa; color: #392a50; }
-.review-card span { color: #655479; font-size: 11px; font-weight: 650; }
+.review-card > span { color: #655479; font-size: 11px; font-weight: 650; }
 .review-card p { margin: 5px 0 0; font-size: clamp(13px, 1.25vw, 17px); font-weight: 620; line-height: 1.35; }
 .review-controls, .review-navigation { display: flex; align-items: center; gap: 4px; }
 .review-controls { justify-content: space-between; flex-wrap: wrap; }

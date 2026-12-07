@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, BookOpenCheck, LayoutDashboard, Settings as SettingsIcon, X } from 'lucide-react';
 import { request } from './api.js';
 import { Dashboard } from './Dashboard.jsx';
 import { CourseLibrary, CourseView } from './Courses.jsx';
 import { ConfirmAction, ContentList, ItemForm, MetadataForm, Modal, PromptContent } from './Dialogs.jsx';
+import { McpSettings } from './McpSettings.jsx';
 import { Workspace } from './Workspace.jsx';
-import { speeds } from './preferences.js';
+import { paletteId, palettes, speeds } from './preferences.js';
 
 const navigation = [
   ['dashboard', 'Inicio', LayoutDashboard], ['courses', 'Cursos', BookOpen], ['settings', 'Ajustes', SettingsIcon],
@@ -16,21 +17,37 @@ export function App() {
   const [view, setView] = useState({ page: 'dashboard' });
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState(null);
+  const snapshotVersion = useRef(0);
 
   function inform(message, error = false) { setNotice({ message, error }); }
 
+  const refreshSnapshot = useCallback(async () => {
+    const version = ++snapshotVersion.current;
+    const result = await request('snapshot');
+    if (version === snapshotVersion.current) setData(result);
+  }, []);
+
   useEffect(() => {
     let active = true;
-    request('snapshot').then((result) => { if (active) setData(result); }).catch((error) => { if (active) inform(error.message, true); });
-    return () => { active = false; };
-  }, []);
+    function refresh() {
+      refreshSnapshot().catch((error) => { if (active) setNotice({ message: error.message, error: true }); });
+    }
+    const unsubscribe = window.education?.onChanged?.(refresh);
+    refresh();
+    return () => {
+      active = false;
+      snapshotVersion.current += 1;
+      unsubscribe?.();
+    };
+  }, [refreshSnapshot]);
 
   useEffect(() => {
     if (!data) return;
     const root = document.documentElement;
     const { theme, style, animations } = data.settings;
     root.dataset.theme = theme;
-    root.dataset.style = style;
+    root.dataset.palette = paletteId(style);
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', { claro: 'light', oscuro: 'dark', automatico: 'light dark' }[theme]);
     root.dataset.panelMotion = animations.enabled && animations.panels ? 'on' : 'off';
     root.dataset.finderMotion = animations.enabled && animations.finder ? 'on' : 'off';
     root.style.setProperty('--motion-duration', `${speeds[animations.speed]}ms`);
@@ -39,7 +56,7 @@ export function App() {
   async function execute(action, payload, refresh = true) {
     try {
       const result = await request(action, payload);
-      if (refresh && result !== null) setData(await request('snapshot'));
+      if (refresh && result !== null) await refreshSnapshot();
       return { ok: true, data: result };
     } catch (error) {
       inform(error.message, true);
@@ -125,7 +142,7 @@ export function App() {
       contents = <PromptContent onImport={() => importCourse('importJson')} onError={(message) => inform(message, true)} />;
     } else if (modal.kind === 'lesson' && course) {
       title = lesson ? 'Editar clase' : 'Agregar clase';
-      contents = <MetadataForm item={lesson} what="de la clase" onSave={async (values) => {
+      contents = <MetadataForm item={lesson} what="de la clase" editSubtopics onSave={async (values) => {
         const result = await execute('saveLesson', { ...values, courseId: course.id, lessonId: lesson?.id });
         if (result.ok) closeModal();
       }} onDelete={lesson ? () => showModal({ kind: 'confirm', title: 'Eliminar clase', message: `Se eliminará «${lesson.title}» con sus elementos y avance.`, label: 'Eliminar clase', action: 'removeLesson', payload: { courseId: course.id, lessonId: lesson.id } }) : undefined} />;
@@ -156,11 +173,12 @@ export function App() {
       })} />;
     } else if (modal.kind === 'restore-report') {
       title = 'Avance restaurado';
-      const { restored, skippedLessons, skippedPanels } = modal.report;
+      const { restored, skippedLessons, skippedPanels, skippedSubtopics = [] } = modal.report;
       contents = <div className="edit-form"><p>Se recuperó el avance de {restored} {restored === 1 ? 'clase' : 'clases'}.</p>
-        {(skippedLessons.length > 0 || skippedPanels.length > 0) && <div className="restore-report"><h3>Elementos omitidos</h3><ul>
+        {(skippedLessons.length > 0 || skippedPanels.length > 0 || skippedSubtopics.length > 0) && <div className="restore-report"><h3>Elementos omitidos</h3><ul>
           {skippedLessons.map((name, index) => <li key={`lesson-${index}`}>Clase: {name}</li>)}
           {skippedPanels.map(({ lesson: owner, resource }, index) => <li key={`panel-${index}`}>Panel de {owner}: {resource}</li>)}
+          {skippedSubtopics.map(({ lesson: owner, subtopic }, index) => <li key={`subtopic-${index}`}>Subtema de {owner}: {subtopic}</li>)}
         </ul></div>}
         <div className="form-actions"><button className="primary-button" type="button" onClick={closeModal}>Listo</button></div>
       </div>;
@@ -175,28 +193,29 @@ export function App() {
   const course = data?.courses.find((item) => item.id === view.courseId);
   const lesson = course?.lessons.find((item) => item.id === view.lessonId);
   const activeNav = ['course', 'lesson'].includes(view.page) ? 'courses' : view.page;
-  const mark = (courseId, lessonId, completed) => execute('mark', { courseId, lessonId, completed });
+  const mark = (courseId, lessonId, completed, subtopicId) => execute('mark', { courseId, lessonId, completed, subtopicId });
   let page;
   if (!data) page = <main className="screen"><p role="status">{notice ? 'El espacio de estudio no se pudo abrir.' : 'Cargando tus cursos…'}</p></main>;
-  else if (view.page === 'dashboard') page = <Dashboard courses={data.courses} events={data.events} onCourse={showCourse} onLesson={showLesson} onNew={createCourse} onCourses={() => navigate('courses')} />;
-  else if (view.page === 'settings') page = <Preferences value={data.settings} onChange={(value) => execute('settings', value)} />;
+  else if (view.page === 'dashboard') page = <Dashboard courses={data.courses} events={data.events} onLesson={showLesson} onNew={createCourse} />;
+  else if (view.page === 'settings') page = <Preferences value={data.settings} courses={data.courses} onChange={(value) => execute('settings', value)} />;
   else if (view.page === 'course' && course) page = <CourseView course={course}
     onBack={() => navigate('courses')} openLesson={(id) => showLesson(course.id, id)} onMark={(id, done) => mark(course.id, id, done)}
     onNewLesson={() => showModal({ kind: 'lesson', courseId: course.id })} onEditLesson={(item) => showModal({ kind: 'lesson', courseId: course.id, lessonId: item.id })}
     onMenu={(action) => courseMenu(action, course)} />;
   else if (view.page === 'lesson' && course && lesson) page = <LessonView key={`${course.id}:${lesson.id}`} course={course} lesson={lesson}
     animations={data.settings.animations}
-    onBack={() => showCourse(course.id)} onContent={() => editContent(course.id, lesson.id)} onMark={(done) => mark(course.id, lesson.id, done)}
+    onBack={() => showCourse(course.id)} onContent={() => editContent(course.id, lesson.id)} onMark={(done, subtopicId) => mark(course.id, lesson.id, done, subtopicId)}
+    onEdit={() => showModal({ kind: 'lesson', courseId: course.id, lessonId: lesson.id })}
     onLayout={(layout) => execute('saveLayout', { courseId: course.id, lessonId: lesson.id, layout }, false)}
     onNote={(id, body) => saveNote(course.id, id, body)} openLink={openLink} onOpen={openAsset} onRelink={(id) => relink(course.id, id)} />;
   else page = <CourseLibrary courses={data.courses} onCourse={showCourse} onNew={createCourse} onImport={importCourse} />;
 
   return <div className="app-shell">
     <header className="app-header"><div className="app-header-inner">
-      <button className="brand" type="button" onClick={() => navigate('dashboard')}><span className="brand-icon"><BookOpenCheck size={20} /></span> Espacio de estudio</button>
+      <button className="brand" type="button" onClick={() => navigate('dashboard')}><span className="brand-icon"><BookOpenCheck size={20} /></span><span>Espacio de estudio</span></button>
       <nav className="main-nav" aria-label="Navegación principal">{navigation.map(([target, label, Icon]) => <button key={target} type="button" aria-current={activeNav === target ? 'page' : undefined} onClick={() => navigate(target)}><Icon size={17} /> {label}</button>)}</nav>
     </div></header>
-    {page}
+    <div className="app-main">{page}</div>
     {!modal && notice && <div className={`app-toast${notice.error ? ' error' : ''}`} role={notice.error ? 'alert' : 'status'}>{notice.message}<button type="button" className="icon-button" aria-label="Cerrar aviso" onClick={() => setNotice(null)}><X size={17} /></button></div>}
     {renderDialog()}
   </div>;
@@ -216,15 +235,23 @@ function LessonView(props) {
   return <Workspace {...props} initialLayout={state.layout} />;
 }
 
-function Preferences({ value, onChange }) {
+function Preferences({ value, courses, onChange }) {
+  const mcpSection = useRef(null);
   const motion = value.animations;
   const setAnimation = (key, setting) => onChange({ ...value, animations: { ...motion, [key]: setting } });
-  return <main className="screen"><div className="page-heading"><div><h1>Ajustes</h1><p>Elige cómo se ve tu espacio de estudio.</p></div></div>
-    <section className="settings-card"><h2>Tema</h2><p>Automático usa la preferencia de Windows.</p><div className="setting-choices">
+  function showMcp() {
+    mcpSection.current?.scrollIntoView({ block: 'start' });
+    mcpSection.current?.focus({ preventScroll: true });
+  }
+  return <main className="screen settings-screen"><div className="page-heading"><div><h1>Ajustes</h1></div><button type="button" className="text-link" onClick={showMcp}>Conectar MCP</button></div>
+    <div className="settings-layout"><div>
+    <section className="settings-card appearance-card"><h2>Apariencia</h2><p>Automático usa la preferencia de Windows.</p><div className="setting-choices" role="group" aria-label="Modo de color">
       {[['claro', 'Claro'], ['oscuro', 'Oscuro'], ['automatico', 'Automático']].map(([theme, title]) => <button key={theme} type="button" aria-pressed={value.theme === theme} onClick={() => onChange({ ...value, theme })}>{title}</button>)}
-    </div></section>
-    <section className="settings-card"><h2>Estilo visual</h2><div className="setting-choices style-options">
-      {[['botanico', 'Botánico'], ['oceano', 'Océano'], ['calido', 'Cálido']].map(([style, title]) => <button key={style} type="button" aria-pressed={value.style === style} onClick={() => onChange({ ...value, style })}><span className={`style-swatch swatch-${style}`} />{title}</button>)}
+    </div>
+    <h3>Paleta de colores</h3><div className="palette-list" role="group" aria-label="Paleta de colores">
+      {palettes.map(({ id, name }) => <button key={id} type="button" aria-pressed={paletteId(value.style) === id} onClick={() => onChange({ ...value, style: id })}>
+        <span className="palette-sample" data-palette={id} aria-hidden="true"><i /><i /><i /></span><span>{name}</span><span className="palette-selection" aria-hidden="true" />
+      </button>)}
     </div></section>
     <section className="settings-card motion-settings"><h2>Animaciones</h2>
       <label className="setting-toggle"><input type="checkbox" checked={motion.enabled} onChange={(event) => setAnimation('enabled', event.target.checked)} /> Activar animaciones</label>
@@ -236,5 +263,6 @@ function Preferences({ value, onChange }) {
         </select></label>
       </fieldset>
     </section>
+    </div><div ref={mcpSection} tabIndex={-1} aria-label="Configuración MCP"><McpSettings courses={courses} /></div></div>
   </main>;
 }

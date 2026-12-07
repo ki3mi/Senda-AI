@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, shell } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, net, protocol, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { Readable } = require('node:stream');
@@ -7,6 +7,7 @@ const { CourseStore } = require('./store.cjs');
 const { readJson, writeJson, writePackage, openPackage } = require('./transfer.cjs');
 const { courseOutline, webUrl } = require('../src/course.js');
 const { OfficePreview } = require('./office-preview.cjs');
+const { StudyMcp } = require('./study-mcp.cjs');
 
 const scheme = 'education';
 const origin = `${scheme}://app`;
@@ -71,7 +72,7 @@ function safeFilename(title) {
   return title.replace(/[<>:"/\\|?*\u0000-\u001f]/gu, ' ').trim().replace(/[. ]+$/u, '').slice(0, 90) || 'Curso';
 }
 
-function registerActions(store, officePreview, window) {
+function registerActions(store, officePreview, window, mcp) {
   const pick = async (title, filters, multiple = false) => {
     const result = await dialog.showOpenDialog(window, { title, filters, properties: multiple ? ['openFile', 'multiSelections'] : ['openFile'] });
     return result.canceled ? [] : result.filePaths;
@@ -93,6 +94,15 @@ function registerActions(store, officePreview, window) {
     removeItem: (payload) => store.removeItem(payload),
     saveNote: (payload) => store.saveNote(payload),
     mark: (payload) => store.mark(payload),
+    mcpStatus: () => mcp.status(),
+    mcpStart: () => mcp.start(),
+    mcpStop: () => mcp.stop(),
+    mcpConfigureCodex: () => mcp.configure(),
+    mcpCopyCodexConfig: () => mcp.copyConfig(clipboard),
+    mcpConfigureClient: ({ client } = {}) => mcp.configure(client ?? ''),
+    mcpCopyClientConfig: ({ client } = {}) => mcp.copyConfig(clipboard, client ?? ''),
+    mcpSetAccess: (payload) => mcp.setAccess(payload),
+    mcpSetElevated: (payload) => mcp.setElevated(payload),
     loadLayout: ({ courseId, lessonId }) => store.savedLayout(courseId, lessonId),
     saveLayout: (payload) => store.saveLayout(payload),
     settings: (payload) => store.settings(payload),
@@ -170,6 +180,7 @@ function registerActions(store, officePreview, window) {
 
 let window;
 let store;
+let mcp;
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (window) { window.restore(); window.focus(); } });
@@ -186,7 +197,10 @@ else {
     });
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     window.webContents.on('will-navigate', (event, url) => { if (url !== entry) event.preventDefault(); });
-    registerActions(store, officePreview, window);
+    mcp = new StudyMcp(store, () => {
+      if (!window.isDestroyed() && !window.webContents.isDestroyed()) window.webContents.send('education:changed');
+    });
+    registerActions(store, officePreview, window, mcp);
     return window.loadURL(entry);
   }).catch((error) => {
     dialog.showErrorBox('No se pudo iniciar Espacio de estudio', error.message);
@@ -195,4 +209,7 @@ else {
 }
 
 app.on('window-all-closed', () => app.quit());
-app.on('will-quit', () => store?.close());
+app.on('will-quit', () => {
+  mcp?.dispose();
+  store?.close();
+});

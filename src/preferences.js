@@ -1,5 +1,17 @@
 export const speeds = { rapida: 120, normal: 190, suave: 300 };
 
+export const palettes = [
+  { id: 'one-dark', name: 'One Dark Pro' },
+  { id: 'dracula', name: 'Dracula' },
+  { id: 'tokyo-night', name: 'Tokyo Night' },
+  { id: 'github', name: 'GitHub' },
+  { id: 'catppuccin', name: 'Catppuccin' },
+];
+
+const previousPalettes = { botanico: 'one-dark', oceano: 'tokyo-night', calido: 'github' };
+export const paletteId = (id) => Object.hasOwn(previousPalettes, id) ? previousPalettes[id] : id;
+export const supportedPalette = (id) => palettes.some((palette) => palette.id === paletteId(id));
+
 export const defaultAnimations = Object.freeze({ enabled: true, panels: true, finder: true, speed: 'normal' });
 
 export function animationSettings(value) {

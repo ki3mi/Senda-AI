@@ -15,7 +15,9 @@ export function searchResources(groups, { query = '', type = 'all', scope = 'all
     if (scope !== 'all' && scope !== searchScope(group)) continue;
     for (const item of group.items) {
       if (type !== 'all' && item.type !== type) continue;
-      const text = searchable([item.title, item.body, item.answer, item.file?.name, item.url, group.title, TYPES[item.type]].filter(Boolean).join(' '));
+      const text = searchable([item.title, item.body, item.answer, item.file?.name, item.url, group.title, TYPES[item.type],
+        ...(item.cards ?? []).flatMap(({ title, body, answer }) => [title, body, answer]),
+      ].filter(Boolean).join(' '));
       if (!words.every((word) => text.includes(word))) continue;
       if (!results.has(item.type)) results.set(item.type, []);
       results.get(item.type).push({ item, source: group.title });

@@ -10,6 +10,7 @@ import {
 } from './layout.js';
 import { courseGroups, TYPES } from './course.js';
 import { ResourceFinder } from './ResourceFinder.jsx';
+import { SubtopicChecklist } from './SubtopicProgress.jsx';
 import { useMotionDuration, usePanelMotion } from './panel-motion.js';
 
 const panelIcons = { attachment: FileText, note: NotebookPen, card: Layers, link: Link };
@@ -21,7 +22,7 @@ const resizeAreas = {
 };
 const steps = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
-export function Workspace({ course, lesson, initialLayout, animations, onLayout, onNote, onOpen, onRelink, openLink, onBack, onContent, onMark }) {
+export function Workspace({ course, lesson, initialLayout, animations, onLayout, onNote, onOpen, onRelink, openLink, onBack, onContent, onMark, onEdit }) {
   const [savedLayout, setSavedLayout] = useState(() => initialLayout ?? startingPanels(lesson));
   const [drafts, setDrafts] = useState({});
   const [readingPages, setReadingPages] = useState({});
@@ -279,6 +280,8 @@ export function Workspace({ course, lesson, initialLayout, animations, onLayout,
           {finderOpen && <ResourceFinder course={course} groups={groups} layout={confirmed} dragging={interaction?.type === 'add'} onClose={closeFinder}
             onReset={resetLayout} bindDrag={bindFinderDrag} />}
         </div>
+
+        <SubtopicChecklist course={course} lesson={lesson} onMark={onMark} onEdit={onEdit} />
 
         <div className="workspace-tip" id="grid-help">
           Arrastra el título para mover un panel o su perímetro para cambiar el tamaño.

@@ -13,11 +13,14 @@
     "dist:win": "npm run build && electron-builder --win nsis --x64"
   },
   "dependencies": {
+    "jsonc-parser": "^3.3.1",
     "lucide-react": "^0.468.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-markdown": "^10.1.0",
+    "rehype-highlight": "^7.0.2",
+    "remark-gfm": "^4.0.1",
     "yauzl": "^3.4.0",
     "yazl": "^3.3.1"
   },

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Clipboard, FolderOpen, Paperclip, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import { coursePrompt, TEXT_TYPES, TYPES } from './course.js';
+import { MarkdownHelp } from './MarkdownHelp.jsx';
 
 export function Modal({ title, onClose, children, wide = false }) {
   const ref = useRef(null);
@@ -17,19 +18,38 @@ export function Modal({ title, onClose, children, wide = false }) {
   </dialog>;
 }
 
-export function MetadataForm({ item, what, onSave, onDelete, children }) {
+export function MetadataForm({ item, what, onSave, onDelete, children, editSubtopics = false }) {
   const [busy, setBusy] = useState(false);
+  const [draftSubtopics, setDraftSubtopics] = useState(null);
+  const nextKey = useRef(0);
+  const subtopics = draftSubtopics ?? (item?.subtopics ?? []).map((topic) => ({ ...topic, key: topic.id }));
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
     const data = new FormData(event.currentTarget);
     setBusy(true);
-    try { await onSave({ title: data.get('title'), description: data.get('description') }); }
+    const values = { title: data.get('title'), description: data.get('description') };
+    if (editSubtopics && draftSubtopics) values.subtopics = draftSubtopics.map(({ id, title }) => ({ id, title: title.trim() }));
+    try { await onSave(values); }
     finally { setBusy(false); }
   }
   return <form className="edit-form" onSubmit={submit}>
     <label>Nombre {what}<input autoFocus name="title" required defaultValue={item?.title ?? ''} placeholder={what === 'del curso' ? 'Ej. Robótica desde cero' : 'Ej. Sensores y entradas'} /></label>
     <label>Descripción<textarea name="description" rows={4} defaultValue={item?.description ?? ''} placeholder="Describe brevemente qué se aprenderá." /></label>
+    {editSubtopics && <fieldset className="subtopic-editor" disabled={busy}>
+      <legend>Subtemas</legend>
+      <p>Todos tienen el mismo peso. La clase se completa al terminar el último.</p>
+      {subtopics.map((topic, index) => <div className="subtopic-editor-row" key={topic.key}>
+        <label>Subtema {index + 1}<input required autoFocus={topic.autoFocus} value={topic.title}
+          onChange={(event) => setDraftSubtopics(subtopics.map((entry) => entry.key === topic.key ? { ...entry, title: event.target.value } : entry))} /></label>
+        <button className="icon-button close-button" type="button" aria-label={`Quitar subtema ${topic.title || index + 1}`}
+          onClick={() => setDraftSubtopics(subtopics.filter((entry) => entry.key !== topic.key))}><Trash2 size={16} /></button>
+      </div>)}
+      <button className="secondary-button" type="button" onClick={() => {
+        nextKey.current += 1;
+        setDraftSubtopics([...subtopics, { key: `new-${nextKey.current}`, title: '', autoFocus: true }]);
+      }}><Plus size={16} /> Agregar subtema</button>
+    </fieldset>}
     <div className="form-actions">
       {onDelete && <button className="danger-button" type="button" onClick={onDelete}><Trash2 size={16} /> Eliminar clase</button>}
       {children}<button className="primary-button" type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
@@ -54,6 +74,7 @@ export function ItemForm({ item, onSave, onAttach }) {
     {type === 'link' && <label>URL<input name="url" required type="url" placeholder="https://" defaultValue={item?.url ?? ''} /></label>}
     <label>{type === 'card' ? 'Pregunta en Markdown' : 'Contenido en Markdown'}<textarea name="body" rows={5} defaultValue={item?.body ?? ''} /></label>
     {type === 'card' && <label>Respuesta en Markdown<textarea name="answer" rows={3} defaultValue={item?.answer ?? ''} /></label>}
+    <MarkdownHelp />
     <div className="form-actions">
       {!item && onAttach && <button className="secondary-button" type="button" disabled={busy} onClick={async () => {
         setBusy(true);

@@ -1,3 +1,5 @@
+import { classCardsId } from './course.js';
+
 export const COLUMNS = 12;
 export const ROW_HEIGHT = 56;
 export const GAP = 14;
@@ -151,13 +153,13 @@ export function addPanel(layout, id, columns) {
 
 export function startingPanels(lesson) {
   const note = lesson.items.find((item) => item.type === 'note');
-  const card = lesson.items.find((item) => item.type === 'card');
+  const card = lesson.items.some((item) => item.type === 'card');
   const main = lesson.items.find((item) => item.mime === 'application/pdf' && item.available)
     ?? lesson.items.find((item) => item.type === 'summary') ?? { id: `class:${lesson.id}` };
   return [
     { id: main.id, x: 0, y: 0, w: note || card ? 7 : 12, h: 7, status: 'open' },
     ...(note ? [{ id: note.id, x: 7, y: 0, w: 5, h: card ? 4 : 7, status: 'open' }] : []),
-    ...(card ? [{ id: card.id, x: 7, y: note ? 4 : 0, w: 5, h: note ? 3 : 7, status: 'open' }] : []),
+    ...(card ? [{ id: classCardsId(lesson.id), x: 7, y: note ? 4 : 0, w: 5, h: note ? 3 : 7, status: 'open' }] : []),
   ];
 }
 
